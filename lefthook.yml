@@ -38,6 +38,8 @@ pre-push: &push
         - ref: "wip/*"
         - ref: "draft/*"
         - run: "! git rev-parse -q --verify origin/HEAD"
+      only:
+        - run: test -f package.json
       files: &changed git diff --name-only --diff-filter=d --merge-base origin/HEAD
       glob: ["*.{ts,tsx,mts,cts}", "*tsconfig*.json", "*package.json"]
       run: npm run --if-present --silent typecheck

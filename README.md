@@ -20,7 +20,7 @@ One list of ready-made code checks, run by [lefthook](https://github.com/evilmar
 ```yaml
 remotes:
   - git_url: https://github.com/shared-code-checks/code-checks
-    ref: v1.0.0
+    ref: v1.0.1
 
 pre-push:
   jobs:
@@ -28,7 +28,9 @@ pre-push:
       run: ls "$(git rev-parse --git-path info/lefthook-remotes)"/code-checks-*/lefthook.yml >/dev/null || { echo "Cannot read the shared code checks. Check the network, then run lefthook install"; exit 1; }
 ```
 
-- `package.json`: `"prepare": "lefthook install"`, a `typecheck` script, and `lefthook` in `devDependencies`, so a contributor gets the checks with the normal install.
+- `package.json`: `"prepare": "lefthook install || exit 0"`, a `typecheck` script, and `lefthook` in `devDependencies`, so a contributor gets the checks with the normal install.
+- `|| exit 0` keeps an install alive where hooks make no sense: without dev packages, or in a Docker stage without git. A real failure is still printed, and `lefthook check-install` tells whether the hooks are in place. If the shared list could not be fetched, the push hook is there anyway and its `shared-checks` job refuses the push until `lefthook install` has fetched it.
+- `typecheck` runs only when the repo has a `package.json` in its root.
 - A job in the repo with the same name as a shared one (`typecheck`, `betterleaks`) is replaced by the shared one, so nothing runs twice. Remove the repo's own knip, jscpd and dependency-cruiser jobs.
 - `ref` is a fixed version. A version tag here can never be moved or deleted, so what runs on your computer changes only when the repo you work in raises `ref`.
 - An exception sits next to the code with its reason: `// fallow-ignore-next-line <rule>`, `// oxlint-disable-next-line <rule>`, or an entry with an end date in `osv-scanner.toml` beside the lockfile.
