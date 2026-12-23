@@ -1,0 +1,134 @@
+# One list of ready-made code checks, shared by every repo that points here (README.md).
+#   lefthook run check   everything a push checks, on what you changed so far, all faults in one list
+#   lefthook run fix     the tools' own safe fixers, then the same list again
+#   lefthook run audit   a report on the whole codebase, blocks nothing
+# Draft: on a branch named wip/... or draft/... only the secrets scan runs.
+# Emergency: LEFTHOOK_EXCLUDE=rot git push. The secrets scan still runs.
+
+templates:
+  # The folder this file is in: lefthook's copy of this repo, or the folder named in CODE_CHECKS.
+  here: ${CODE_CHECKS:-$(ls -d "$(git rev-parse --git-path info/lefthook-remotes)"/code-checks-*)}
+
+pre-commit:
+  jobs:
+    - name: betterleaks
+      run: betterleaks fs {staged_files} $(test -f .betterleaks.toml && echo --config .betterleaks.toml) --redact --no-banner --log-level warn
+
+pre-push: &push
+  parallel: true
+  jobs:
+    - name: betterleaks
+      # Commits no remote has yet, whatever the main branch is called.
+      run: git rev-list HEAD --not --remotes | betterleaks git . --commit-list-file - --allow-external-objects $(test -f .betterleaks.toml && echo --config .betterleaks.toml) --redact --no-banner --log-level warn
+
+    # The code checks compare with the remote's main branch. Without that pointer they would all skip unseen, so say it.
+    # Only the very first push, to a remote with no branch yet, has nothing to compare with.
+    - name: main-branch-known
+      tags: [rot]
+      skip:
+        - ref: "wip/*"
+        - ref: "draft/*"
+        - run: git rev-parse -q --verify origin/HEAD
+      run: heads=$(git ls-remote --heads origin) && test -z "$heads" || { echo "The code checks cannot run, because this clone does not know the main branch of origin. Run this once, then push again, git remote set-head origin --auto"; exit 1; }
+
+    # Whole program: a change here can break a file elsewhere. The repo's own script knows its compiler and tsconfig.
+    - name: typecheck
+      tags: [rot, whole]
+      skip: &draft
+        - ref: "wip/*"
+        - ref: "draft/*"
+        - run: "! git rev-parse -q --verify origin/HEAD"
+      files: &changed git diff --name-only --diff-filter=d --merge-base origin/HEAD
+      glob: ["*.{ts,tsx,mts,cts}", "*tsconfig*.json", "*package.json"]
+      run: npm run --if-present --silent typecheck
+
+    # Bugs in the files you touched: promises nobody waits for, wrong conditions, dead assignments.
+    - name: oxlint
+      tags: [rot, whole]
+      skip: *draft
+      files: *changed
+      glob: ["*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"]
+      exclude: &generated [".agents/*", ".claude/*", ".cline/*", ".clinerules/*", ".codex/*", ".cursor/*", ".github/skills/*", ".grok/*", ".opencode/*", ".qwen/*", ".specify/*", "dist/*", "*/dist/*", "*/vendor/*", "*/posthog.js"]
+      run: npx -y -p oxlint@1.99.0 -p oxlint-tsgolint@7.1.2000 oxlint --type-aware --deny-warnings --format unix -c "{here}/oxlint.json" {files}
+
+    # New decay only: dead code, import cycles, copy-paste, size, complexity. Old faults never block.
+    - name: fallow
+      tags: [rot]
+      skip: *draft
+      files: *changed
+      glob: ["*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "*package.json"]
+      run: npx -y fallow@3.59.1 audit --base "$(git merge-base HEAD origin/HEAD)" --show-cascade --format compact -c "{here}/fallow.json"
+
+    - name: vulnerable-packages
+      tags: [rot, whole]
+      skip: *draft
+      files: *changed
+      glob: ["*bun.lock", "*package-lock.json", "*pnpm-lock.yaml", "*uv.lock", "*requirements*.txt", "*osv-scanner.toml"]
+      run: |
+        command -v osv-scanner >/dev/null || { echo "osv-scanner is missing. Install it once: winget install Google.OSVScanner (macOS: brew install osv-scanner). In an emergency: LEFTHOOK_EXCLUDE=rot git push"; exit 1; }
+        osv-scanner scan source -r . --verbosity error
+
+    - name: ruff
+      tags: [rot, whole]
+      skip: *draft
+      files: *changed
+      glob: ["*.py"]
+      exclude: *generated
+      run: uvx ruff@0.17.8 check --output-format concise $(test -e ruff.toml -o -e .ruff.toml || grep -qs 'tool\.ruff' pyproject.toml || echo --select E4,E7,E9,F,C901 --config lint.mccabe.max-complexity=20) {files}
+
+check: *push
+
+# One after another, because they edit the same files. Safe fixers only: nothing that may change what the code does,
+# and no package is removed. Runs on your folder, never inside a push. Look at `git diff` after it.
+fix:
+  jobs:
+    - name: oxlint
+      files: *changed
+      glob: &js ["*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"]
+      exclude: *generated
+      run: npx -y -p oxlint@1.99.0 -p oxlint-tsgolint@7.1.2000 oxlint --type-aware --fix --silent -c "{here}/oxlint.json" {files} || true
+    - name: fallow
+      files: *changed
+      glob: *js
+      run: npx -y fallow@3.59.1 fix --yes --no-create-config --changed-since "$(git merge-base HEAD origin/HEAD)" -c "{here}/fallow-fix.json" || true
+    - name: ruff
+      files: *changed
+      glob: ["*.py"]
+      exclude: *generated
+      run: uvx ruff@0.17.8 check --fix --silent $(test -e ruff.toml -o -e .ruff.toml || grep -qs 'tool\.ruff' pyproject.toml || echo --select E4,E7,E9,F,C901 --config lint.mccabe.max-complexity=20) {files} || true
+    - name: packages
+      files: *changed
+      glob: ["*bun.lock", "*package-lock.json"]
+      run: if test -e bun.lock; then bun audit fix; else npm audit fix --ignore-scripts; fi || true
+    - name: check-again
+      run: lefthook run check --no-auto-install
+
+# The whole codebase, old faults included. Reads only, always ends green.
+audit:
+  parallel: true
+  jobs:
+    - name: size-dead-code-copies
+      files: git ls-files
+      glob: *js
+      run: npx -y fallow@3.59.1 --summary --no-cache -c "{here}/fallow.json" || true
+    - name: worst-places
+      files: git ls-files
+      glob: *js
+      run: npx -y fallow@3.59.1 health --targets --top 10 --no-cache -c "{here}/fallow.json" || true
+    - name: bugs-by-rule-then-by-file
+      files: git ls-files
+      glob: *js
+      exclude: *generated
+      run: |
+        found=$(npx -y -p oxlint@1.99.0 -p oxlint-tsgolint@7.1.2000 oxlint --type-aware --format unix -c "{here}/oxlint.json" | grep -E '\[(Error|Warning)/')
+        echo "$found" | sed 's/.*\[//; s/\]$//' | sort | uniq -c | sort -rn
+        echo "$found" | cut -d: -f1 | sort | uniq -c | sort -rn | head -10
+    - name: vulnerable-packages
+      run: osv-scanner scan source -r . --allow-no-lockfiles --verbosity error || true
+    - name: ruff
+      files: git ls-files
+      glob: ["*.py"]
+      exclude: *generated
+      run: uvx ruff@0.17.8 check . --statistics $(test -e ruff.toml -o -e .ruff.toml || grep -qs 'tool\.ruff' pyproject.toml || echo --select E4,E7,E9,F,C901 --config lint.mccabe.max-complexity=20) || true
+    - name: secrets
+      run: git ls-files -z | xargs -0 betterleaks fs $(test -f .betterleaks.toml && echo --config .betterleaks.toml) --redact --no-banner --log-level warn || true

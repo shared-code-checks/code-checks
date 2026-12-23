@@ -1,0 +1,34 @@
+# Code checks
+
+One list of ready-made code checks, run by [lefthook](https://github.com/evilmartians/lefthook) in every repo that points here.
+
+| Command | What it does |
+| --- | --- |
+| `git push` | Runs the checks on what you changed. Every fault of every check comes in one list. |
+| `lefthook run check` | The same list before you commit. |
+| `lefthook run fix` | The tools' own safe fixers, then the list again. Look at `git diff` after it. |
+| `lefthook run audit` | A report on the whole codebase. Blocks nothing. |
+
+- **Not finished yet:** push a branch named `wip/...` or `draft/...`. Only the secrets scan runs.
+- **Emergency:** `LEFTHOOK_EXCLUDE=rot git push`. In PowerShell: `$env:LEFTHOOK_EXCLUDE='rot'; git push; Remove-Item Env:LEFTHOOK_EXCLUDE`. The secrets scan still runs. Run `lefthook run audit` afterwards and repair what was skipped.
+- **You need once:** `winget install Betterleaks.Betterleaks Google.OSVScanner astral-sh.uv` (macOS: `brew install betterleaks osv-scanner uv`). Node brings the rest.
+
+## Join a repo
+
+`lefthook.yml` in the repo, above its own jobs:
+
+```yaml
+remotes:
+  - git_url: https://github.com/shared-code-checks/code-checks
+    ref: v1.0.0
+
+pre-push:
+  jobs:
+    - name: shared-checks
+      run: ls "$(git rev-parse --git-path info/lefthook-remotes)"/code-checks-*/lefthook.yml >/dev/null || { echo "Cannot read the shared code checks. Check the network, then run lefthook install"; exit 1; }
+```
+
+- `package.json`: `"prepare": "lefthook install"`, a `typecheck` script, and `lefthook` in `devDependencies`, so a contributor gets the checks with the normal install.
+- A job in the repo with the same name as a shared one (`typecheck`, `betterleaks`) is replaced by the shared one, so nothing runs twice. Remove the repo's own knip, jscpd and dependency-cruiser jobs.
+- `ref` is a fixed version. A version tag here can never be moved or deleted, so what runs on your computer changes only when the repo you work in raises `ref`.
+- An exception sits next to the code with its reason: `// fallow-ignore-next-line <rule>`, `// oxlint-disable-next-line <rule>`, or an entry with an end date in `osv-scanner.toml` beside the lockfile.

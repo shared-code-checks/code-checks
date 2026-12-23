@@ -1,0 +1,4 @@
+{
+  "extends": ["./fallow.json"],
+  "rules": { "unused-dependency": "off", "unused-dev-dependency": "off", "unused-optional-dependency": "off", "unlisted-dependency": "off" }
+}

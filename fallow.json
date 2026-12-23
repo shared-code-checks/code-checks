@@ -1,0 +1,31 @@
+{
+  "supportEntry": ["scripts/**", "**/scripts/**", "tools/**"],
+  "ignorePatterns": [".agents/**", ".claude/**", ".cline/**", ".clinerules/**", ".codex/**", ".cursor/**", ".github/skills/**", ".grok/**", ".opencode/**", ".qwen/**", ".specify/**", "**/vendor/**", "**/posthog.js"],
+  "ignoreExportsUsedInFile": true,
+  "cache": {
+    "dir": "node_modules/.cache/fallow"
+  },
+  "health": {
+    "maxCyclomatic": 20,
+    "maxCognitive": 25,
+    "maxCrap": 100000,
+    "maxUnitSize": 120,
+    "maxFileLines": 500
+  },
+  "duplication": {
+    "minTokens": 100,
+    "minLines": 10
+  },
+  "audit": {
+    "css": false
+  },
+  "rules": {
+    "high-cyclomatic-complexity": "error",
+    "high-cognitive-complexity": "error",
+    "long-file": "error",
+    "introduced-clone-group": "error",
+    "duplicate-export": "off",
+    "unused-type": "off",
+    "unused-dependency-override": "off"
+  }
+}
