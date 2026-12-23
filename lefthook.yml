@@ -78,6 +78,18 @@ pre-push: &push
       exclude: *generated
       run: uvx ruff@0.17.8 check --output-format concise $(test -e ruff.toml -o -e .ruff.toml || grep -qs 'tool\.ruff' pyproject.toml || echo --select E4,E7,E9,F,C901 --config lint.mccabe.max-complexity=20) {files}
 
+    # Dead links in the documents you touched: a file that moved, was renamed or deleted. Links that start with / are
+    # website routes, no files, so they are sent to a root that does not exist and left out.
+    - name: links
+      tags: [rot]
+      skip: *draft
+      files: *changed
+      glob: ["*.md"]
+      exclude: *generated
+      run: |
+        command -v lychee >/dev/null || { echo "lychee is missing. Install it once: winget install lycheeverse.lychee (macOS: brew install lychee). In an emergency: LEFTHOOK_EXCLUDE=rot git push"; exit 1; }
+        lychee --offline --include-fragments --no-progress --root-dir /website-route --exclude website-route {files}
+
 check: *push
 
 # One after another, because they edit the same files. Safe fixers only: nothing that may change what the code does,
@@ -132,5 +144,10 @@ audit:
       glob: ["*.py"]
       exclude: *generated
       run: uvx ruff@0.17.8 check . --statistics $(test -e ruff.toml -o -e .ruff.toml || grep -qs 'tool\.ruff' pyproject.toml || echo --select E4,E7,E9,F,C901 --config lint.mccabe.max-complexity=20) || true
+    - name: links
+      files: git ls-files
+      glob: ["*.md"]
+      exclude: *generated
+      run: lychee --offline --include-fragments --no-progress --root-dir /website-route --exclude website-route {files} || true
     - name: secrets
       run: git ls-files -z | xargs -0 betterleaks fs $(test -f .betterleaks.toml && echo --config .betterleaks.toml) --redact --no-banner --log-level warn || true

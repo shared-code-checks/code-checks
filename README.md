@@ -11,7 +11,7 @@ One list of ready-made code checks, run by [lefthook](https://github.com/evilmar
 
 - **Not finished yet:** push a branch named `wip/...` or `draft/...`. Only the secrets scan runs.
 - **Emergency:** `LEFTHOOK_EXCLUDE=rot git push`. In PowerShell: `$env:LEFTHOOK_EXCLUDE='rot'; git push; Remove-Item Env:LEFTHOOK_EXCLUDE`. The secrets scan still runs. Run `lefthook run audit` afterwards and repair what was skipped.
-- **You need once:** `winget install Betterleaks.Betterleaks Google.OSVScanner astral-sh.uv` (macOS: `brew install betterleaks osv-scanner uv`). Node brings the rest.
+- **You need once:** `winget install Betterleaks.Betterleaks Google.OSVScanner astral-sh.uv lycheeverse.lychee` (macOS: `brew install betterleaks osv-scanner uv lychee`). Node brings the rest.
 
 ## Join a repo
 
@@ -20,7 +20,7 @@ One list of ready-made code checks, run by [lefthook](https://github.com/evilmar
 ```yaml
 remotes:
   - git_url: https://github.com/shared-code-checks/code-checks
-    ref: v1.0.1
+    ref: v1.1.0
 
 pre-push:
   jobs:
