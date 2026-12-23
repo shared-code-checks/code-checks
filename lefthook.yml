@@ -90,6 +90,16 @@ pre-push: &push
         command -v lychee >/dev/null || { echo "lychee is missing. Install it once: winget install lycheeverse.lychee (macOS: brew install lychee). In an emergency: LEFTHOOK_EXCLUDE=rot git push"; exit 1; }
         lychee --offline --include-fragments --no-progress --root-dir /website-route --exclude website-route {files}
 
+    # A new page starts from a real template, named with its link in a TEMPLATE.md. Editing a page never needs it.
+    - name: template-record
+      tags: [rot]
+      skip: *draft
+      files: git diff --name-only --diff-filter=A --merge-base origin/HEAD
+      glob: ["app/page.{ts,tsx,js,jsx}", "app/*/page.{ts,tsx,js,jsx}", "*/app/page.{ts,tsx,js,jsx}", "*/app/*/page.{ts,tsx,js,jsx}", "pages/*.{tsx,jsx,vue,svelte,astro}", "*/pages/*.{tsx,jsx,vue,svelte,astro}", "routes/*.{tsx,jsx,vue,svelte,astro}", "*/routes/*.{tsx,jsx,vue,svelte,astro}"]
+      exclude: ["*/components/*", "*.test.*", "*.spec.*", "*.stories.*"]
+      run: |
+        git grep -qE 'https?://' -- TEMPLATE.md '*/TEMPLATE.md' || { printf '%s\n' "New page, but no TEMPLATE.md that links its template. Pick a real template, commit a TEMPLATE.md with the lines Template, Source (the link), Commit and Components, and build the page from the template's own pages." {files}; exit 1; }
+
 check: *push
 
 # One after another, because they edit the same files. Safe fixers only: nothing that may change what the code does,
