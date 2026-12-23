@@ -22,7 +22,7 @@ One list of ready-made code checks, run by [lefthook](https://github.com/evilmar
 ```yaml
 remotes:
   - git_url: https://github.com/shared-code-checks/code-checks
-    ref: v1.3.0
+    ref: v1.3.1
 
 pre-push:
   jobs:

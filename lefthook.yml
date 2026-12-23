@@ -52,7 +52,7 @@ pre-push: &push
       files: *changed
       glob: ["*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"]
       exclude: &generated [".agents/*", ".claude/*", ".cline/*", ".clinerules/*", ".codex/*", ".cursor/*", ".github/skills/*", ".grok/*", ".opencode/*", ".qwen/*", ".specify/*", "dist/*", "*/dist/*", "*/vendor/*", "*/posthog.js"]
-      run: npx -y -p oxlint@1.99.0 -p oxlint-tsgolint@7.1.2000 oxlint --type-aware --deny-warnings --format unix -c "{here}/oxlint.json" {files}
+      run: npx -y -p oxlint@1.99.0 -p oxlint-tsgolint@7.1.2000 oxlint --type-aware --deny-warnings --no-error-on-unmatched-pattern --format unix -c "{here}/oxlint.json" {files}
 
     # New decay only: dead code, import cycles, copy-paste, size, complexity. Old faults never block.
     - name: fallow
