@@ -10,7 +10,7 @@ One list of ready-made code checks, run by [lefthook](https://github.com/evilmar
 | `lefthook run audit` | A report on the whole codebase. Blocks nothing. |
 
 - **New pages:** a push that adds a web page needs a `TEMPLATE.md` in the repo that links the template the site is built from (lines: Template, Source, Commit, Components). Editing a page does not.
-- **Colours:** a new colour typed into a Tailwind class (`bg-[#1a2b3c]`) is refused. Give it a name in the site's own token file (the CSS file with the custom properties) and use `bg-<name>`. Colours that were there before, and sizes such as `w-[13px]`, pass.
+- **Colours:** a new colour typed into a Tailwind class (`bg-[#1a2b3c]`) is refused. Give it a name in the site's own token file (the CSS file with the custom properties; on Tailwind 3 also a line in `tailwind.config`) and use `bg-<name>`. Colours that were there before, and sizes such as `w-[13px]`, pass.
 - **Browser pop-ups:** `alert`, `confirm` and `prompt` are refused; use a dialog or toast from the page's own components.
 - **Swallowed errors:** an empty `catch {}` or `except: pass` is refused. Log the error, or say in a comment inside the block why it does no harm (Python: name the exact error, such as `except FileNotFoundError: pass`).
 - **Text for coding agents:** a rules file (`AGENTS.md`, `CLAUDE.md` and the like) or a `SKILL.md` over the size in [`agent-limits.json`](agent-limits.json) is refused, because an agent cuts the rest without a word.
