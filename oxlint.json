@@ -33,6 +33,11 @@
         "typescript/require-array-sort-compare": "off",
         "typescript/restrict-template-expressions": "off"
       }
+    },
+    {
+      "files": ["*.jsx", "*.tsx"],
+      "plugins": ["import", "typescript", "unicorn", "oxc", "promise", "react"],
+      "rules": { "react/rules-of-hooks": "error" }
     }
   ]
 }
