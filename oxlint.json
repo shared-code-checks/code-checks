@@ -2,6 +2,7 @@
   "plugins": ["import", "typescript", "unicorn", "oxc", "promise"],
   "categories": { "correctness": "error" },
   "rules": {
+    "no-alert": "error",
     "no-empty": "error",
     "prefer-object-has-own": "error",
     "unicorn/prefer-array-find": "error",

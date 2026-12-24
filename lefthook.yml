@@ -91,6 +91,20 @@ pre-push: &push
         command -v lychee >/dev/null || { echo "lychee is missing. Install it once: winget install lycheeverse.lychee (macOS: brew install lychee). In an emergency: LEFTHOOK_EXCLUDE=rot git push"; exit 1; }
         lychee --offline --include-fragments --no-progress --root-dir /website-route --exclude website-route {files}
 
+    # What a coding agent reads at the start is cut without a word when it is too long, so one size holds for all of them (agent-limits.json, with each vendor's link).
+    - name: agent-text-size
+      tags: [rot]
+      skip: *draft
+      files: *changed
+      glob: ["*AGENTS.md", "*CLAUDE.md", "*GEMINI.md", "*QWEN.md", "*.agents/rules/*.md", "*.rulesync/rules/*.md", "*SKILL.md"]
+      run: |
+        node -e '
+          const { readFileSync, statSync } = require("fs"), [at, ...files] = process.argv.slice(1), limits = JSON.parse(readFileSync(at, "utf8"));
+          for (const f of files) {
+            const l = limits[f.endsWith("SKILL.md") ? "skill_body" : "rules_file"], size = statSync(f).size;
+            if (size > l.max) { process.exitCode = 1; console.log(`${f} has ${size} bytes, the limit for every agent is ${l.max}: ${l.whose} ${l.then}. ${l.fix} (${l.link})`); }
+          }' "{here}/agent-limits.json" {files}
+
     # A new page starts from a real template, named with its link in a TEMPLATE.md. Editing a page never needs it.
     - name: template-record
       tags: [rot]
