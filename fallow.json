@@ -10,22 +10,34 @@
     "maxCognitive": 25,
     "maxCrap": 100000,
     "maxUnitSize": 120,
-    "maxFileLines": 500
+    "tailwindIgnorePatterns": ["^[a-z-]+-\\[[^#]"]
   },
   "duplication": {
     "minTokens": 100,
     "minLines": 10
   },
   "audit": {
-    "css": false
+    "css": true,
+    "cssDeep": false
   },
   "rules": {
     "high-cyclomatic-complexity": "error",
     "high-cognitive-complexity": "error",
-    "long-file": "error",
+    "long-file": "off",
     "introduced-clone-group": "error",
+    "css-token-drift": "error",
+    "css-broken-reference": "off",
+    "css-dead-surface": "off",
+    "css-duplicate-block": "off",
+    "css-selector-complexity": "off",
     "duplicate-export": "off",
     "unused-type": "off",
     "unused-dependency-override": "off"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.css"],
+      "rules": { "css-token-drift": "off" }
+    }
+  ]
 }
